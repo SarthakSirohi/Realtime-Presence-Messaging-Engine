@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Socket.IO Chat</title>
+</head>
+<body>
+  <h2>Socket.IO Chat</h2>
+  <div id="count">Active users: 0</div>
+  <input id="username" placeholder="Your name" />
+  <button onclick="joinChat()">Join Chat</button>
+  <br /><br />
+
+  <input id="msg" placeholder="Type message" disabled/>
+  <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+  <br/><br/>
+
+  <button onclick="disconnectChat()">Disconnect</button>
+
+  <ul id="chat"></ul>
+
+  <!-- Socket.IO client -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script>
+    let isJoined = false;
+    const socket = io();
+
+    // Receive chat message
+    socket.on("chat", (data) => {
+      const li = document.createElement("li");
+      const time = new Date(data.timeStamp).toLocaleTimeString([], { hour: "2-digit", minute:"2-digit" })
+      li.textContent = `[${time}] ${data.user}: ${data.text}`;
+      document.getElementById("chat").appendChild(li);
+    });
+
+    function sendMessage() {
+
+      if(!isJoined){
+        alert("Join chat first")
+        return
+      }
+
+      socket.emit("chat", {
+        user: document.getElementById("username").value,
+        text: document.getElementById("msg").value
+      });
+
+      document.getElementById("msg").value = "";
+    }
+
+    function joinChat(){
+      const username = document.getElementById('username').value
+
+      if(!username){
+        return alert("Enter username")
+      }
+
+      socket.emit('join', username, (response) => {
+        if(!response.success){
+          alert(response.message)
+          return;
+        }
+         isJoined = true
+
+        document.getElementById('msg').disabled = false;
+        document.getElementById('sendBtn').disabled = false;
+      })
+    }
+
+    function disconnectChat(){
+      socket.disconnect()
+      isJoined = false
+
+      document.getElementById('msg').disabled = true
+      document.getElementById('sendBtn').disabled = true
+
+      document.getElementById('count').textContent = 'Active users: 0'
+
+      alert("Disconnected from chat")
+    }
+
+    //Receiving someone joined chat notification
+    socket.on('broadcast', (data) => {
+      const li = document.createElement('li')
+      li.textContent = data;
+      document.getElementById("chat").appendChild(li);
+    })
+
+    //Displaying active users
+    socket.on('showActiveUsers', (data) => {
+      document.getElementById('count').textContent = `Active users: ${data}`
+    })
+
+  </script>
+</body>
+</html>
